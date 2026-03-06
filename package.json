@@ -1,0 +1,31 @@
+{
+  "name": "family-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SAVIA — Family AI Operating System for WhatsApp",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:wa": "npm run dev --workspace=apps/wa-gateway",
+    "dev:api": "npm run dev --workspace=apps/api-core",
+    "dev:scheduler": "npm run dev --workspace=apps/scheduler",
+    "dev:dashboard": "npm run dev --workspace=apps/admin-dashboard",
+    "db:migrate": "npm run migrate --workspace=packages/database",
+    "db:seed": "npm run seed --workspace=packages/database",
+    "db:studio": "npm run studio --workspace=packages/database",
+    "db:generate": "npm run generate --workspace=packages/database",
+    "infra:up": "docker compose -f infra/compose/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/compose/docker-compose.yml down",
+    "infra:logs": "docker compose -f infra/compose/docker-compose.yml logs -f",
+    "build:wa": "docker build -f infra/docker/wa-gateway.Dockerfile -t savia-wa-gateway .",
+    "build:api": "docker build -f infra/docker/api-core.Dockerfile -t savia-api-core .",
+    "build:scheduler": "docker build -f infra/docker/scheduler.Dockerfile -t savia-scheduler .",
+    "build:all": "npm run build:wa && npm run build:api && npm run build:scheduler",
+    "deploy": "bash scripts/deploy.sh"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

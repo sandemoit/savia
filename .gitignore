@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.production
+
+# WA Auth (SENSITIF!)
+auth_state/
+**/auth_state/
+
+# Database
+*.sqlite
+
+# Build
+dist/
+build/
+.next/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Docker volumes (local)
+pgdata/
+redisdata/
+
+# Prisma
+packages/database/prisma/migrations/**/migration_lock.toml

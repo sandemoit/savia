@@ -1,0 +1,153 @@
+# ==========================================
+# SAVIA Production — Docker Compose
+# Pull images dari GHCR
+# ==========================================
+# Usage:
+#   docker compose -f infra/compose/docker-compose.prod.yml up -d
+#
+# Env vars di-load dari .env di root project.
+# ==========================================
+
+services:
+  # ========================================
+  # Infrastructure
+  # ========================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: savia-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-family_ai}
+      POSTGRES_USER: ${DB_USER:-family}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-family} -d ${DB_NAME:-family_ai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - savia-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: savia-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - savia-net
+
+  # ========================================
+  # SAVIA Services (dari GHCR)
+  # ========================================
+  wa-gateway:
+    image: ghcr.io/${GHCR_OWNER:-sandi}/savia-wa-gateway:${IMAGE_TAG:-latest}
+    container_name: savia-wa-gateway
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - BOT_NAME=${BOT_NAME:-SAVIA}
+      - AUTH_DIR=/app/auth_state
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - wa_auth:/app/auth_state
+    networks:
+      - savia-net
+
+  api-core:
+    image: ghcr.io/${GHCR_OWNER:-sandi}/savia-api-core:${IMAGE_TAG:-latest}
+    container_name: savia-api-core
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - BOT_NAME=${BOT_NAME:-SAVIA}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    networks:
+      - savia-net
+
+  scheduler:
+    image: ghcr.io/${GHCR_OWNER:-sandi}/savia-scheduler:${IMAGE_TAG:-latest}
+    container_name: savia-scheduler
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+    networks:
+      - savia-net
+
+  # ========================================
+  # Reverse Proxy
+  # ========================================
+  nginx:
+    image: nginx:alpine
+    container_name: savia-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api-core
+    networks:
+      - savia-net
+
+  # ========================================
+  # Database Migration (run once)
+  # ========================================
+  migrate:
+    image: ghcr.io/${GHCR_OWNER:-sandi}/savia-api-core:${IMAGE_TAG:-latest}
+    container_name: savia-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
+    command: npx prisma migrate deploy --schema=/app/packages/database/prisma/schema.prisma
+    restart: "no"
+    networks:
+      - savia-net
+
+volumes:
+  pgdata:
+    driver: local
+  redisdata:
+    driver: local
+  wa_auth:
+    driver: local
+
+networks:
+  savia-net:
+    driver: bridge

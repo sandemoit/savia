@@ -1,0 +1,9 @@
+{
+  "name": "@family-ai/queue",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "dependencies": {
+    "bullmq": "^5.34.8",
+    "ioredis": "^5.4.2"
+  }
+}

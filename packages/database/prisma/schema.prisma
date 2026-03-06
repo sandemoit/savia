@@ -1,0 +1,117 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// Anggota Keluarga
+// ============================================
+model FamilyMember {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String   @db.VarChar(100)
+  nickname      String?  @db.VarChar(100)
+  phone         String?  @unique @db.VarChar(20)
+  role          String?  @db.VarChar(50)
+  traits        Json?    @db.JsonB
+  preferences   Json?    @db.JsonB
+  speakingStyle Json?    @map("speaking_style") @db.JsonB
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  memories  FamilyMemory[]
+  reminders Reminder[]
+
+  @@map("family_members")
+}
+
+// ============================================
+// Memory Permanen & Episodik
+// ============================================
+model FamilyMemory {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId   String   @map("member_id") @db.Uuid
+  category   String?  @db.VarChar(50) // habit, favorite, important_event, warning
+  content    String
+  importance Int      @default(1) // 1-10
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([category])
+  @@map("family_memories")
+}
+
+// ============================================
+// Thread Obrolan Aktif
+// ============================================
+model ConversationThread {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String?   @map("group_id") @db.VarChar(100)
+  topic         String?   @db.VarChar(255)
+  lastMessageAt DateTime? @map("last_message_at")
+  active        Boolean   @default(true)
+
+  @@index([groupId, active])
+  @@map("conversation_threads")
+}
+
+// ============================================
+// Log Chat Masuk
+// ============================================
+model Message {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String?  @map("group_id") @db.VarChar(100)
+  senderName    String?  @map("sender_name") @db.VarChar(100)
+  senderJid     String?  @map("sender_jid") @db.VarChar(100)
+  message       String?
+  quotedMessage String?  @map("quoted_message")
+  mentioned     Boolean  @default(false)
+  replyToBot    Boolean  @default(false) @map("reply_to_bot")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([groupId, createdAt])
+  @@index([senderJid])
+  @@map("messages")
+}
+
+// ============================================
+// Reminder & Jadwal Rumah Tangga
+// ============================================
+model Reminder {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title        String    @db.VarChar(255)
+  description  String?
+  remindAt     DateTime? @map("remind_at")
+  recurrence   String?   @db.VarChar(20) // once, daily, weekly, monthly, yearly
+  targetMember String?   @map("target_member") @db.Uuid
+  done         Boolean   @default(false)
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  member FamilyMember? @relation(fields: [targetMember], references: [id])
+
+  @@index([done, remindAt])
+  @@map("reminders")
+}
+
+// ============================================
+// Audit Log AI Response
+// ============================================
+model AiLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  prompt    String?
+  response  String?
+  model     String?  @db.VarChar(50)
+  latencyMs Int?     @map("latency_ms")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("ai_logs")
+}

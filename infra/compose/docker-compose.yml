@@ -1,0 +1,108 @@
+# ==========================================
+# SAVIA Development — Docker Compose
+# Build local + infra
+# ==========================================
+# Usage:
+#   docker compose -f infra/compose/docker-compose.yml up -d              (infra only)
+#   docker compose -f infra/compose/docker-compose.yml --profile app up -d (semua)
+# ==========================================
+
+services:
+  # ========================================
+  # Infrastructure (always on)
+  # ========================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: savia-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-family_ai}
+      POSTGRES_USER: ${DB_USER:-family}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-savia_secret_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-family} -d ${DB_NAME:-family_ai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - savia-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: savia-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - savia-net
+
+  # ========================================
+  # SAVIA Services (optional, profile: app)
+  # Untuk dev biasanya jalankan langsung via npm
+  # ========================================
+  wa-gateway:
+    build:
+      context: ../../
+      dockerfile: infra/docker/wa-gateway.Dockerfile
+    container_name: savia-wa-gateway
+    restart: unless-stopped
+    profiles: ["app"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - BOT_NAME=${BOT_NAME:-SAVIA}
+      - AUTH_DIR=/app/auth_state
+    volumes:
+      - wa_auth:/app/auth_state
+    networks:
+      - savia-net
+
+  api-core:
+    build:
+      context: ../../
+      dockerfile: infra/docker/api-core.Dockerfile
+    container_name: savia-api-core
+    restart: unless-stopped
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD:-savia_secret_2026}@postgres:5432/${DB_NAME:-family_ai}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - BOT_NAME=${BOT_NAME:-SAVIA}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - NODE_ENV=development
+    networks:
+      - savia-net
+
+volumes:
+  pgdata:
+    driver: local
+  redisdata:
+    driver: local
+  wa_auth:
+    driver: local
+
+networks:
+  savia-net:
+    driver: bridge

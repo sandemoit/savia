@@ -1,0 +1,23 @@
+{
+  "name": "@family-ai/api-core",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "@family-ai/database": "*",
+    "@family-ai/queue": "*",
+    "@family-ai/prompt-engine": "*",
+    "@family-ai/ai-provider": "*",
+    "@family-ai/shared-types": "*",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

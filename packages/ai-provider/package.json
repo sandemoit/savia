@@ -1,0 +1,8 @@
+{
+  "name": "@family-ai/ai-provider",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.0"
+  }
+}

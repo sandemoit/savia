@@ -1,0 +1,90 @@
+# ==========================================
+# SAVIA CI/CD — Build & Push to GHCR
+# ==========================================
+# Trigger:
+#   - Push ke branch main
+#   - Manual dispatch
+#
+# Build 3 images:
+#   - savia-wa-gateway
+#   - savia-api-core
+#   - savia-scheduler
+#
+# Push ke: ghcr.io/<owner>/<image>:<tag>
+# ==========================================
+
+name: Build & Push SAVIA Images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'infra/docker/**'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag (default: latest)'
+        required: false
+        default: 'latest'
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        include:
+          - service: wa-gateway
+            dockerfile: infra/docker/wa-gateway.Dockerfile
+            image: savia-wa-gateway
+          - service: api-core
+            dockerfile: infra/docker/api-core.Dockerfile
+            image: savia-api-core
+          - service: scheduler
+            dockerfile: infra/docker/scheduler.Dockerfile
+            image: savia-scheduler
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=raw,value=${{ github.event.inputs.tag || 'latest' }}
+            type=sha,prefix=
+            type=ref,event=branch
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & Push ${{ matrix.service }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

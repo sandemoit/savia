@@ -1,0 +1,8 @@
+{
+  "name": "@family-ai/prompt-engine",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "dependencies": {
+    "@family-ai/database": "*"
+  }
+}

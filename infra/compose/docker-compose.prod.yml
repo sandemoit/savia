@@ -127,7 +127,7 @@ services:
       - savia-net
 
   # ========================================
-  # Database Migration (run once)
+  # Database Migration (jalankan: docker compose run --rm migrate)
   # ========================================
   migrate:
     image: ghcr.io/sandemoit/savia-api-core:${IMAGE_TAG:-latest}
@@ -138,7 +138,26 @@ services:
         condition: service_healthy
     environment:
       - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
-    command: npx prisma migrate deploy --schema=/app/packages/database/prisma/schema.prisma
+    working_dir: /app
+    command: npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+    restart: "no"
+    networks:
+      - savia-net
+
+  # ========================================
+  # Database Seed (jalankan: docker compose run --rm seed)
+  # ========================================
+  seed:
+    image: ghcr.io/sandemoit/savia-api-core:${IMAGE_TAG:-latest}
+    container_name: savia-seed
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
+    working_dir: /app
+    command: node packages/database/prisma/seed.js
     restart: "no"
     networks:
       - savia-net

@@ -1,6 +1,11 @@
 # ==========================================
 # SAVIA API Core — Dockerfile
 # ==========================================
+# Include: semua packages + Prisma generate + seed.js
+# Bisa jalankan:
+#   docker exec -it savia-api-core npx prisma migrate deploy --schema=/app/packages/database/prisma/schema.prisma
+#   docker exec -it savia-api-core node /app/packages/database/prisma/seed.js
+# ==========================================
 FROM node:20-alpine AS base
 
 WORKDIR /app
@@ -27,7 +32,7 @@ RUN npm ci --workspace=apps/api-core \
     --workspace=packages/ai-provider \
     --include-workspace-root
 
-# Copy source code
+# Copy source code (termasuk seed.js dan prisma schema)
 COPY packages/shared-types/ ./packages/shared-types/
 COPY packages/queue/ ./packages/queue/
 COPY packages/database/ ./packages/database/

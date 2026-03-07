@@ -11,6 +11,7 @@
     "@whiskeysockets/baileys": "^6.7.16",
     "@family-ai/queue": "*",
     "@family-ai/shared-types": "*",
+    "qrcode-terminal": "^0.12.0",
     "pino": "^9.6.0",
     "dotenv": "^16.4.7"
   },

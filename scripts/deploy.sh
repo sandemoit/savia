@@ -6,6 +6,7 @@
 #   /savira/
 #   ├── docker-compose.yml
 #   ├── .env
+#   ├── deploy.sh (file ini)
 #   └── nginx/
 #       └── nginx.conf
 #
@@ -18,7 +19,6 @@
 
 set -e
 
-DEPLOY_DIR="/savira"
 TAG=${1:-latest}
 
 echo ""
@@ -27,39 +27,53 @@ echo "║   🚀 SAVIA Deploy — Tag: $TAG"
 echo "╚══════════════════════════════════════╝"
 echo ""
 
-# Check .env exists
+# Pastikan .env ada
 if [ ! -f ".env" ]; then
-  echo "❌ .env file not found di $DEPLOY_DIR/.env"
-  echo "   Buat dulu dari template: cp .env.production .env"
+  echo "❌ File .env tidak ditemukan!"
   exit 1
 fi
 
-# Update IMAGE_TAG di .env
+# Update IMAGE_TAG
 sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/" .env
-echo "📌 IMAGE_TAG set to: $TAG"
+echo "📌 IMAGE_TAG: $TAG"
 
-# 1. Pull latest images
+# 1. Pull images terbaru
 echo ""
-echo "📦 Pulling images..."
+echo "📦 Pull images dari GHCR..."
 docker compose pull wa-gateway api-core scheduler
 
-# 2. Run migration
+# 2. Start infra
 echo ""
-echo "🗄️ Running database migration..."
+echo "🗄️ Start Postgres & Redis..."
+docker compose up -d postgres redis
+echo "⏳ Tunggu Postgres ready..."
+sleep 10
+
+# 3. Migrate database
+echo ""
+echo "📊 Jalankan migration..."
 docker compose run --rm migrate
 
-# 3. Restart services (zero-downtime: recreate satu per satu)
-echo ""
-echo "🔄 Restarting services..."
-docker compose up -d --remove-orphans
+# 4. Seed data (opsional, uncomment kalau pertama kali)
+# echo ""
+# echo "🌱 Seed data keluarga..."
+# docker compose run --rm seed
 
-# 4. Cleanup old images
+# 5. Start semua service
 echo ""
-echo "🧹 Cleaning up old images..."
+echo "🔄 Start semua service..."
+docker compose up -d
+
+# 6. Cleanup
+echo ""
+echo "🧹 Bersihkan image lama..."
 docker image prune -f
 
-# 5. Show status
+# 7. Status
 echo ""
-echo "✅ Deploy complete!"
+echo "✅ Deploy selesai!"
 echo ""
 docker compose ps
+echo ""
+echo "📱 Lihat log WA: docker compose logs -f wa-gateway"
+echo "🧠 Lihat log AI: docker compose logs -f api-core"

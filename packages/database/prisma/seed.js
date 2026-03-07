@@ -19,26 +19,26 @@ async function main() {
   // ========================================
 
   const suami = await prisma.familyMember.upsert({
-    where: { phone: '628XXXXXXXXXX' }, // Ganti dengan nomor asli
+    where: { phone: '6285117684026' }, // Ganti dengan nomor asli
     update: {},
     create: {
       name: 'Suami',
-      nickname: 'Papi',
-      phone: '628XXXXXXXXXX',
+      nickname: 'Papa',
+      phone: '6285117684026',
       role: 'husband',
       traits: {
-        personality: ['teknis', 'problem solver', 'sabar'],
-        likes: ['coding', 'kopi'],
-        dislikes: ['meeting lama'],
+        personality: ['teknis', 'problem solver', 'sabar', 'logical', 'penuh perhitungan'],
+        likes: ['coding', 'sepak bola', 'ngoprek hardware dan software'],
+        dislikes: ['meeting lama', 'istri ngebantah', 'di ajak ngomong pas ngantuk', 'dibentak'],
       },
       preferences: {
-        kopi: 'pahit',
-        waktu_bangun: '05:00',
+        kopi: 'gula normal',
+        waktu_bangun: '06:00',
         hobi: 'ngoding',
       },
       speakingStyle: {
         tone: 'santai',
-        bahasa: 'campuran indo-english',
+        bahasa: 'palembang campuran indonesia',
         emoji: 'jarang',
       },
     },
@@ -46,26 +46,26 @@ async function main() {
   console.log(`✅ ${suami.name} (${suami.role})`);
 
   const istri = await prisma.familyMember.upsert({
-    where: { phone: '628YYYYYYYYY' }, // Ganti dengan nomor asli
+    where: { phone: '6285183046694' }, // Ganti dengan nomor asli
     update: {},
     create: {
       name: 'Istri',
-      nickname: 'Mami',
-      phone: '628YYYYYYYYY',
+      nickname: 'Bunda',
+      phone: '6285183046694',
       role: 'wife',
       traits: {
-        personality: ['detail', 'perhatian', 'kreatif'],
-        likes: ['masak', 'warna pastel'],
-        dislikes: ['dibangunkan mendadak'],
+        personality: ['detail', 'perhatian', 'kreatif', 'lembut', 'cerdas'],
+        likes: ['masak', 'warna pink', 'scroll'],
+        dislikes: ['dibentak', 'dimarahi depan umum'],
       },
       preferences: {
-        kopi: 'tanpa gula',
-        waktu_belanja: 'Sabtu pagi',
+        kopi: 'gula normal',
+        waktu_belanja: 'Habis gajihan tiap akhir bulan atau awal bulan',
         makanan: 'pedas',
       },
       speakingStyle: {
         tone: 'hangat santai',
-        bahasa: 'indonesia',
+        bahasa: 'palembang',
         emoji: 'sering',
       },
     },
@@ -81,13 +81,13 @@ async function main() {
     {
       memberId: suami.id,
       category: 'habit',
-      content: 'Bangun jam 5 pagi setiap hari',
-      importance: 8,
+      content: 'Bangun random jam berapa aja di pagi hari',
+      importance: 7,
     },
     {
       memberId: suami.id,
       category: 'favorite',
-      content: 'Kopi pahit tanpa gula',
+      content: 'masakan gurih buatan istri',
       importance: 7,
     },
     {
@@ -100,25 +100,25 @@ async function main() {
     {
       memberId: istri.id,
       category: 'favorite',
-      content: 'Kopi susu tanpa gula',
+      content: 'Kopi & Matcha',
       importance: 7,
     },
     {
       memberId: istri.id,
       category: 'habit',
-      content: 'Belanja kebutuhan dapur setiap Sabtu pagi',
+      content: 'Scroll sosmed & Masak kalo ga males',
       importance: 8,
     },
     {
       memberId: istri.id,
       category: 'important_event',
-      content: 'Ulang tahun di bulan Maret',
+      content: 'Ulang tahun di bulan Mei',
       importance: 9,
     },
     {
       memberId: istri.id,
       category: 'warning',
-      content: 'Tidak suka dibangunkan mendadak',
+      content: 'Tidak suka di marahi depan umum',
       importance: 7,
     },
   ];
@@ -134,10 +134,10 @@ async function main() {
 
   await prisma.reminder.create({
     data: {
-      title: 'Bayar listrik',
-      description: 'Bayar tagihan listrik bulanan',
+      title: 'Bayar Kontrakan',
+      description: 'Bayar tagihan kontrakan bulanan',
       recurrence: 'monthly',
-      remindAt: new Date('2026-03-20T08:00:00+07:00'),
+      remindAt: new Date('2026-04-02T08:00:00+07:00'),
       targetMember: istri.id,
     },
   });

@@ -27,8 +27,6 @@ echo "║   🚀 SAVIA Deploy — Tag: $TAG"
 echo "╚══════════════════════════════════════╝"
 echo ""
 
-cd "$DEPLOY_DIR"
-
 # Check .env exists
 if [ ! -f ".env" ]; then
   echo "❌ .env file not found di $DEPLOY_DIR/.env"

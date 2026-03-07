@@ -15,12 +15,12 @@ const incomingQueue = createQueue(QUEUES.INCOMING_MESSAGES);
  * @param {object} msg - Raw Baileys message
  * @param {string} botJid - JID bot
  */
-async function handleIncomingMessage(msg, botJid) {
-  const normalized = normalizeMessage(msg, botJid);
+async function handleIncomingMessage(msg, botJid, botLid) {
+  const normalized = normalizeMessage(msg, botJid, botLid);
   if (!normalized) return;
 
   // Debug log — hapus setelah stable
-  console.log(`🔍 [DEBUG] botJid: ${botJid}`);
+  console.log(`🔍 [DEBUG] botJid: ${botJid}, botLid: ${botLid}`);
   console.log(`🔍 [DEBUG] isMentioned: ${normalized.isMentioned}, isReplyToBot: ${normalized.isReplyToBot}`);
 
   // ========================================

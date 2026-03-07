@@ -83,11 +83,9 @@ function detectMention(msg, botJid) {
  * @param {string} botJid - JID bot
  * @returns {boolean}
  */
-function detectReplyToBot(msg, botJid) {
+function detectReplyToBot(msg, botJid, botLid) {
   const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
   if (!contextInfo?.participant) {
-    // Debug: cek apakah contextInfo ada
-    console.log(`🔍 [REPLY-DEBUG] contextInfo exists: ${!!contextInfo}, participant: ${contextInfo?.participant || 'NONE'}`);
     return false;
   }
 
@@ -95,14 +93,20 @@ function detectReplyToBot(msg, botJid) {
 
   if (!botJid) return false;
 
-  // Normalize JID comparison
-  const normalizedBot = botJid.split(':')[0];
-  const normalizedQuoted = quotedParticipant.split(':')[0];
+  // Compare dengan phone JID
+  const normalizedBot = botJid.split(':')[0].split('@')[0];
+  const normalizedQuoted = quotedParticipant.split(':')[0].split('@')[0];
 
-  console.log(`🔍 [REPLY-DEBUG] quotedParticipant: ${quotedParticipant}, botJid: ${botJid}`);
-  console.log(`🔍 [REPLY-DEBUG] normalized: ${normalizedQuoted} vs ${normalizedBot} → ${normalizedBot === normalizedQuoted}`);
+  if (normalizedBot === normalizedQuoted) return true;
 
-  return normalizedBot === normalizedQuoted;
+  // Compare dengan LID (WhatsApp format baru di grup)
+  if (botLid) {
+    const normalizedBotLid = botLid.split(':')[0].split('@')[0];
+    if (normalizedBotLid === normalizedQuoted) return true;
+  }
+
+  console.log(`🔍 [REPLY-DEBUG] no match: quoted=${quotedParticipant}, jid=${botJid}, lid=${botLid}`);
+  return false;
 }
 
 /**
@@ -112,13 +116,13 @@ function detectReplyToBot(msg, botJid) {
  * @param {string} botJid - JID bot
  * @returns {object|null} Normalized message atau null jika skip
  */
-function normalizeMessage(msg, botJid) {
+function normalizeMessage(msg, botJid, botLid) {
   const text = extractMessageText(msg);
   if (!text) return null;
 
   const isGroup = msg.key.remoteJid?.endsWith('@g.us') || false;
   const isMentioned = detectMention(msg, botJid);
-  const isReplyToBot = detectReplyToBot(msg, botJid);
+  const isReplyToBot = detectReplyToBot(msg, botJid, botLid);
 
   return {
     id: msg.key.id,

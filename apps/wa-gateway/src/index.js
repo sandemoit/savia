@@ -28,7 +28,8 @@ async function main() {
   await connectToWhatsApp(async (msg) => {
     const currentSock = getSocket();
     const botJid = currentSock?.user?.id;
-    await handleIncomingMessage(msg, botJid);
+    const botLid = currentSock?.user?.lid;
+    await handleIncomingMessage(msg, botJid, botLid);
   });
 
   // ========================================

@@ -2,7 +2,7 @@
 # SAVIA WA Gateway — Production Dockerfile
 # ==========================================
 
-FROM node:20-alpine AS builder
+FROM node:20-slim AS builder
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ RUN npm ci --workspaces
 COPY packages/ ./packages/
 COPY apps/wa-gateway/ ./apps/wa-gateway/
 
-FROM node:20-alpine AS runtime
+FROM node:20-slim AS runtime
 
 WORKDIR /app
 

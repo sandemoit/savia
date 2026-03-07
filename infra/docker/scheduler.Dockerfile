@@ -2,7 +2,7 @@
 # SAVIA Scheduler — Production Dockerfile
 # ==========================================
 
-FROM node:20-alpine AS builder
+FROM node:20-slim AS builder
 
 WORKDIR /app
 
@@ -23,9 +23,9 @@ COPY apps/scheduler/ ./apps/scheduler/
 
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
 
-RUN npm run generate --workspace=packages/database
+RUN cd packages/database && npx prisma generate --schema=./prisma/schema.prisma
 
-FROM node:20-alpine AS runtime
+FROM node:20-slim AS runtime
 
 WORKDIR /app
 

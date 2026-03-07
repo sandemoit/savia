@@ -1,5 +1,5 @@
 # ==========================================
-# SAVIA API Core — Dockerfile (Prisma 7)
+# SAVIA API Core — Dockerfile (Prisma 6)
 # ==========================================
 FROM node:20-alpine AS base
 
@@ -35,10 +35,8 @@ COPY packages/prompt-engine/ ./packages/prompt-engine/
 COPY packages/ai-provider/ ./packages/ai-provider/
 COPY apps/api-core/ ./apps/api-core/
 
-# Generate Prisma client
-# Prisma 7: jalankan dari folder yang ada prisma.config.ts
-# Dummy DATABASE_URL hanya untuk generate, runtime pakai env container
-RUN cd packages/database && DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
+# Generate Prisma client (Prisma 6: url ada di schema, langsung jalan)
+RUN npx prisma generate --schema=packages/database/prisma/schema.prisma
 
 WORKDIR /app/apps/api-core
 

@@ -9,9 +9,7 @@
  */
 
 const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient({
-  datasourceUrl: process.env.DATABASE_URL,
-});
+const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Seeding data keluarga SAVIA...\n');
@@ -21,7 +19,7 @@ async function main() {
   // ========================================
 
   const suami = await prisma.familyMember.upsert({
-    where: { phone: '6285117684026' }, // Ganti dengan nomor asli
+    where: { phone: '6285117684026' },
     update: {},
     create: {
       name: 'Suami',
@@ -48,7 +46,7 @@ async function main() {
   console.log(`✅ ${suami.name} (${suami.role})`);
 
   const istri = await prisma.familyMember.upsert({
-    where: { phone: '6285183046694' }, // Ganti dengan nomor asli
+    where: { phone: '6285183046694' },
     update: {},
     create: {
       name: 'Istri',
@@ -145,7 +143,7 @@ async function main() {
   });
   console.log('✅ 1 reminder seeded');
 
-  console.log('\n🎉 Seed selesai! Jalankan `npx prisma studio` untuk cek data.');
+  console.log('\n🎉 Seed selesai!');
 }
 
 main()

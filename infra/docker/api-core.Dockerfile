@@ -1,7 +1,3 @@
-# ==========================================
-# SAVIA API Core — Production Dockerfile
-# ==========================================
-
 FROM node:20-slim AS builder
 
 WORKDIR /app
@@ -23,7 +19,7 @@ COPY apps/api-core/ ./apps/api-core/
 
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
 
-RUN cd packages/database && npx prisma generate --schema=./prisma/schema.prisma
+RUN npx prisma generate --schema=packages/database/prisma/schema.prisma
 
 FROM node:20-slim AS runtime
 

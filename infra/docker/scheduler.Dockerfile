@@ -23,7 +23,7 @@ COPY apps/scheduler/ ./apps/scheduler/
 
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
 
-RUN cd packages/database && npx prisma generate --schema=./prisma/schema.prisma
+RUN npx prisma generate --schema=packages/database/prisma/schema.prisma
 
 FROM node:20-slim AS runtime
 

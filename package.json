@@ -25,7 +25,8 @@
     "build:wa": "docker build -f infra/docker/wa-gateway.Dockerfile -t savia-wa-gateway .",
     "build:api": "docker build -f infra/docker/api-core.Dockerfile -t savia-api-core .",
     "build:scheduler": "docker build -f infra/docker/scheduler.Dockerfile -t savia-scheduler .",
-    "build:all": "npm run build:wa && npm run build:api && npm run build:scheduler",
+    "build:dashboard": "docker build -f infra/docker/admin-dashboard.Dockerfile -t savia-admin-dashboard .",
+    "build:all": "npm run build:wa && npm run build:api && npm run build:scheduler && npm run build:dashboard",
     "deploy": "bash scripts/deploy.sh"
   },
   "engines": {

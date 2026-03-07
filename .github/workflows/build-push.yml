@@ -5,10 +5,11 @@
 #   - Push ke branch main
 #   - Manual dispatch
 #
-# Build 3 images:
+# Build 4 images:
 #   - savia-wa-gateway
 #   - savia-api-core
 #   - savia-scheduler
+#   - savia-admin-dashboard
 #
 # Push ke: ghcr.io/<owner>/<image>:<tag>
 # ==========================================
@@ -53,6 +54,9 @@ jobs:
           - service: scheduler
             dockerfile: infra/docker/scheduler.Dockerfile
             image: savia-scheduler
+          - service: admin-dashboard
+            dockerfile: infra/docker/admin-dashboard.Dockerfile
+            image: savia-admin-dashboard
 
     steps:
       - name: Checkout

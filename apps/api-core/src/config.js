@@ -22,4 +22,6 @@ module.exports = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   LOG_LEVEL: process.env.LOG_LEVEL || 'info',
   API_PORT: parseInt(process.env.API_PORT || '3001', 10),
+  DASHBOARD_ORIGIN: process.env.DASHBOARD_ORIGIN || 'http://localhost:3000',
+  ADMIN_TOKEN: process.env.ADMIN_TOKEN || '',
 };

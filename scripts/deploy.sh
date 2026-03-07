@@ -40,7 +40,7 @@ echo "📌 IMAGE_TAG: $TAG"
 # 1. Pull images terbaru
 echo ""
 echo "📦 Pull images dari GHCR..."
-docker compose pull wa-gateway api-core scheduler
+docker compose pull wa-gateway api-core scheduler admin-dashboard
 
 # 2. Start infra
 echo ""

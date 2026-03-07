@@ -1,49 +1,47 @@
 /**
- * @family-ai/api-core — Entry Point
- * SAVIA API Core: message processor + AI engine.
- *
- * Consume incoming-messages → process → generate AI response → push outgoing-messages
+ * @family-ai/api-core - Entry Point
+ * Runs message worker and admin REST API server.
  */
 const config = require('./config');
+const { createApiServer } = require('./api');
 const { startMessageWorker } = require('./workers/message-worker');
 const { initGemini } = require('@family-ai/ai-provider');
 
 async function main() {
-  console.log('');
-  console.log('╔══════════════════════════════════════╗');
-  console.log(`║   🧠 ${config.BOT_NAME} — API Core             ║`);
-  console.log('╠══════════════════════════════════════╣');
-  console.log(`║   Model: ${config.GEMINI_MODEL}       ║`);
-  console.log(`║   Redis: ${config.REDIS_HOST}:${config.REDIS_PORT}            ║`);
-  console.log('╚══════════════════════════════════════╝');
-  console.log('');
+  let worker;
+  let httpServer;
 
-  // Initialize Gemini
   try {
     initGemini();
   } catch (err) {
     console.error(err.message);
-    console.error('💡 Pastikan GEMINI_API_KEY sudah diset di .env');
+    console.error('Set GEMINI_API_KEY in .env first.');
     process.exit(1);
   }
 
-  // Start message worker
-  startMessageWorker();
+  const app = createApiServer();
+  httpServer = app.listen(config.API_PORT, () => {
+    console.log(`API server listening on http://localhost:${config.API_PORT}`);
+  });
 
-  console.log(`✅ ${config.BOT_NAME} API Core running — waiting for messages...\n`);
+  worker = startMessageWorker();
+  console.log(`${config.BOT_NAME} API Core running and waiting for messages...`);
 
-  // ========================================
-  // Graceful shutdown
-  // ========================================
   const shutdown = async (signal) => {
-    console.log(`\n🛑 ${signal} received. Shutting down ${config.BOT_NAME} API Core...`);
+    console.log(`${signal} received, shutting down ${config.BOT_NAME} API Core...`);
     try {
+      if (httpServer) {
+        await new Promise((resolve) => httpServer.close(resolve));
+      }
+      if (worker) {
+        await worker.close();
+      }
       const { prisma } = require('@family-ai/database');
       await prisma.$disconnect();
       const { closeConnection } = require('@family-ai/queue');
       await closeConnection();
-    } catch (e) {
-      // ignore
+    } catch (error) {
+      console.error('Shutdown error:', error.message);
     }
     process.exit(0);
   };
@@ -53,6 +51,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('💥 Fatal error:', err);
+  console.error('Fatal error:', err);
   process.exit(1);
 });

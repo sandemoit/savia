@@ -1,0 +1,37 @@
+# ==========================================
+# SAVIA Admin Dashboard - Production Dockerfile
+# ==========================================
+
+FROM node:20-slim AS deps
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/admin-dashboard/package.json ./apps/admin-dashboard/
+
+RUN npm ci --workspace=apps/admin-dashboard
+
+FROM node:20-slim AS builder
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/admin-dashboard/package.json ./apps/admin-dashboard/package.json
+COPY apps/admin-dashboard ./apps/admin-dashboard
+
+RUN npm run build --workspace=apps/admin-dashboard
+
+FROM node:20-slim AS runtime
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+COPY --from=builder /app/apps/admin-dashboard/.next/standalone ./
+COPY --from=builder /app/apps/admin-dashboard/.next/static ./apps/admin-dashboard/.next/static
+COPY --from=builder /app/apps/admin-dashboard/public ./apps/admin-dashboard/public
+
+EXPOSE 3000
+
+CMD ["node", "apps/admin-dashboard/server.js"]

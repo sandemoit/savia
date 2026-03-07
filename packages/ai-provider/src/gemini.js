@@ -41,11 +41,14 @@ async function chat(systemPrompt, userMessage) {
 
   try {
     const chatSession = gemini.startChat({
-      systemInstruction: systemPrompt,
+      systemInstruction: {
+        role: 'system',
+        parts: [{ text: systemPrompt }],
+      },
       history: [],
       generationConfig: {
-        maxOutputTokens: 500,   // Jawaban singkat padat
-        temperature: 0.7,       // Sedikit kreatif tapi tetap fokus
+        maxOutputTokens: 500,
+        temperature: 0.7,
         topP: 0.9,
       },
     });

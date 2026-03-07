@@ -120,6 +120,7 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - HOSTNAME=0.0.0.0
       - NEXT_PUBLIC_API_BASE_URL=/api
       - NEXT_PUBLIC_ADMIN_TOKEN=${ADMIN_TOKEN}
     networks:

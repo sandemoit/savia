@@ -31,8 +31,9 @@ ENV HOSTNAME=0.0.0.0
 
 COPY --from=builder /app/apps/admin-dashboard/.next/standalone ./
 COPY --from=builder /app/apps/admin-dashboard/.next/static ./apps/admin-dashboard/.next/static
+COPY --from=builder /app/apps/admin-dashboard/.next/static ./.next/static
 COPY --from=builder /app/apps/admin-dashboard/public ./apps/admin-dashboard/public
 
 EXPOSE 3000
 
-CMD ["node", "apps/admin-dashboard/server.js"]
+CMD ["sh", "-c", "if [ -f /app/apps/admin-dashboard/server.js ]; then node /app/apps/admin-dashboard/server.js; elif [ -f /app/server.js ]; then node /app/server.js; else echo 'No Next server.js found'; find /app -maxdepth 4 -name server.js; exit 1; fi"]

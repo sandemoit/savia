@@ -1,11 +1,14 @@
 # ==========================================
-# SAVIA WA Gateway — Dockerfile
+# SAVIA WA Gateway — Production Dockerfile
+# Multi-stage build: builder → runtime
 # ==========================================
-FROM node:20-alpine AS base
+
+# === Stage 1: Builder ===
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy semua package.json dulu (untuk cache layer)
+# Copy semua package.json (workspace-aware)
 COPY package.json package-lock.json ./
 COPY packages/shared-types/package.json ./packages/shared-types/
 COPY packages/queue/package.json ./packages/queue/
@@ -17,14 +20,24 @@ COPY apps/api-core/package.json ./apps/api-core/
 COPY apps/scheduler/package.json ./apps/scheduler/
 
 # Install semua dependencies
-RUN npm ci
+RUN npm ci --workspaces
 
 # Copy source code
-COPY packages/shared-types/ ./packages/shared-types/
-COPY packages/queue/ ./packages/queue/
+COPY packages/ ./packages/
 COPY apps/wa-gateway/ ./apps/wa-gateway/
 
-# Volume untuk auth state (session WA)
+# === Stage 2: Runtime ===
+FROM node:20-alpine AS runtime
+
+WORKDIR /app
+
+# Copy built artifacts dari builder
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages ./packages
+COPY --from=builder /app/apps/wa-gateway ./apps/wa-gateway
+COPY --from=builder /app/package.json ./package.json
+
+# Volume untuk session WhatsApp
 VOLUME ["/app/auth_state"]
 
 WORKDIR /app/apps/wa-gateway

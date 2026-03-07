@@ -85,7 +85,11 @@ function detectMention(msg, botJid) {
  */
 function detectReplyToBot(msg, botJid) {
   const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
-  if (!contextInfo?.participant) return false;
+  if (!contextInfo?.participant) {
+    // Debug: cek apakah contextInfo ada
+    console.log(`🔍 [REPLY-DEBUG] contextInfo exists: ${!!contextInfo}, participant: ${contextInfo?.participant || 'NONE'}`);
+    return false;
+  }
 
   const quotedParticipant = contextInfo.participant;
 
@@ -94,6 +98,9 @@ function detectReplyToBot(msg, botJid) {
   // Normalize JID comparison
   const normalizedBot = botJid.split(':')[0];
   const normalizedQuoted = quotedParticipant.split(':')[0];
+
+  console.log(`🔍 [REPLY-DEBUG] quotedParticipant: ${quotedParticipant}, botJid: ${botJid}`);
+  console.log(`🔍 [REPLY-DEBUG] normalized: ${normalizedQuoted} vs ${normalizedBot} → ${normalizedBot === normalizedQuoted}`);
 
   return normalizedBot === normalizedQuoted;
 }

@@ -1,9 +1,6 @@
 /**
  * @family-ai/wa-gateway — Socket Connection
- * Baileys WebSocket management + auto-reconnect.
- *
- * QR code di-handle manual pakai qrcode-terminal
- * karena printQRInTerminal sudah deprecated di Baileys v6.7+
+ * Baileys WebSocket + QR + auto-reconnect.
  */
 const {
   default: makeWASocket,
@@ -21,30 +18,25 @@ let sock = null;
 let reconnectAttempts = 0;
 const MAX_RECONNECT_ATTEMPTS = 10;
 
-/**
- * Connect ke WhatsApp via Baileys.
- * QR code akan muncul di terminal — scan pakai HP.
- * Auto-reconnect jika terputus (max 10x).
- *
- * @param {Function} onMessage - Callback saat ada pesan masuk
- * @returns {Promise<WASocket>}
- */
+// Versi WA Web yang diketahui stabil (update kalau masih 405)
+const FALLBACK_VERSION = [2, 3000, 1033893291];
+
 async function connectToWhatsApp(onMessage) {
   const { state, saveCreds } = await getAuthState();
 
-  // Fetch versi WA Web terbaru agar tidak kena error 405
+  // Fetch versi terbaru, fallback ke hardcoded kalau gagal
   let version;
   try {
     const result = await fetchLatestBaileysVersion();
     version = result.version;
-    console.log(`📡 WA Web version: ${version.join('.')}`);
+    console.log(`📡 WA Web version (fetched): ${version.join('.')}`);
   } catch (err) {
-    // Fallback ke versi yang diketahui stabil
-    version = [2, 3000, 1017531287];
-    console.log(`⚠️ Gagal fetch WA version, pakai fallback: ${version.join('.')}`);
+    version = FALLBACK_VERSION;
+    console.log(`⚠️ Fetch gagal, pakai fallback: ${version.join('.')}`);
   }
 
   sock = makeWASocket({
+    version,
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger),
@@ -56,18 +48,11 @@ async function connectToWhatsApp(onMessage) {
     generateHighQualityLinkPreview: false,
   });
 
-  // ========================================
-  // Auto-save credentials
-  // ========================================
   sock.ev.on('creds.update', saveCreds);
 
-  // ========================================
-  // Connection handling + QR code + reconnect
-  // ========================================
   sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect, qr } = update;
 
-    // QR code muncul — render di terminal
     if (qr) {
       console.log('\n📱 Scan QR code di bawah ini pakai WhatsApp:');
       console.log('   (WhatsApp → Perangkat Tertaut → Tautkan Perangkat)\n');
@@ -79,44 +64,42 @@ async function connectToWhatsApp(onMessage) {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
-      console.log(`⚠️ Koneksi terputus. Status code: ${statusCode}`);
+      console.log(`⚠️ Koneksi terputus. Status: ${statusCode}`);
+
+      if (statusCode === 405) {
+        console.log('💡 Error 405 = WA Web version rejected.');
+        console.log('   Coba update FALLBACK_VERSION di socket.js');
+      }
 
       if (shouldReconnect && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
         reconnectAttempts++;
         const delay = Math.min(3000 * reconnectAttempts, 30000);
-        console.log(
-          `🔄 Reconnect ke-${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} dalam ${delay / 1000} detik...`
-        );
+        console.log(`🔄 Reconnect ke-${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} dalam ${delay / 1000}s...`);
         setTimeout(() => connectToWhatsApp(onMessage), delay);
       } else if (!shouldReconnect) {
-        console.log('❌ Logged out dari WhatsApp. Hapus folder auth_state/ lalu restart untuk scan QR ulang.');
+        console.log('❌ Logged out. Hapus auth_state/ lalu restart.');
       } else {
-        console.log(`❌ Gagal reconnect setelah ${MAX_RECONNECT_ATTEMPTS} percobaan. Restart service manual.`);
+        console.log(`❌ Gagal reconnect ${MAX_RECONNECT_ATTEMPTS}x. Restart manual.`);
       }
     }
 
     if (connection === 'open') {
       reconnectAttempts = 0;
-      console.log(`\n✅ ${config.BOT_NAME} berhasil terhubung ke WhatsApp!`);
-      console.log(`📞 Bot JID: ${sock.user?.id}`);
-      console.log(`👤 Nama Bot: ${sock.user?.name || config.BOT_NAME}\n`);
+      console.log(`\n✅ ${config.BOT_NAME} terhubung ke WhatsApp!`);
+      console.log(`📞 JID: ${sock.user?.id}`);
+      console.log(`👤 Nama: ${sock.user?.name || config.BOT_NAME}\n`);
     }
   });
 
-  // ========================================
-  // Message listener
-  // ========================================
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
-
     for (const msg of messages) {
       if (!msg.message || msg.key.fromMe) continue;
       if (msg.key.remoteJid === 'status@broadcast') continue;
-
       try {
         await onMessage(msg);
       } catch (err) {
-        console.error('❌ Error memproses pesan:', err.message);
+        console.error('❌ Error pesan:', err.message);
       }
     }
   });
@@ -124,10 +107,6 @@ async function connectToWhatsApp(onMessage) {
   return sock;
 }
 
-/**
- * Get active socket instance.
- * @returns {WASocket|null}
- */
 function getSocket() {
   return sock;
 }

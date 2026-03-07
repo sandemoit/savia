@@ -19,7 +19,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/admin-dashboard/package.json ./apps/admin-dashboard/package.json
 COPY apps/admin-dashboard ./apps/admin-dashboard
 
-RUN npm run build --workspace=apps/admin-dashboard
+RUN cd apps/admin-dashboard && npm run build
 
 FROM node:20-slim AS runtime
 

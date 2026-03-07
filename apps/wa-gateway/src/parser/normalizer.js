@@ -49,26 +49,35 @@ function extractQuotedMessage(msg) {
 }
 
 /**
+ * Extract phone number dari JID.
+ * Hanya extract kalau format @s.whatsapp.net (bukan @lid).
+ * @param {string} jid
+ * @returns {string|null}
+ */
+function extractPhoneFromJid(jid) {
+  if (!jid) return null;
+  if (jid.includes('@s.whatsapp.net')) {
+    return jid.split('@')[0].split(':')[0];
+  }
+  return null;
+}
+
+/**
  * Detect apakah SAVIA di-mention di pesan.
- * Check: @botname di text ATAU di mentioned JIDs.
- *
  * @param {object} msg - Raw Baileys message
- * @param {string} botJid - JID bot (dari sock.user.id)
+ * @param {string} botJid - JID bot
  * @returns {boolean}
  */
 function detectMention(msg, botJid) {
   const text = extractMessageText(msg) || '';
   const botName = config.BOT_NAME.toLowerCase();
 
-  // Check nama bot di text (case insensitive)
   if (text.toLowerCase().includes(`@${botName}`)) return true;
 
-  // Check mentioned JIDs
   const mentionedJids =
     msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
 
   if (botJid) {
-    // Normalize JID (buang :XX suffix)
     const normalizedBotJid = botJid.split(':')[0] + '@s.whatsapp.net';
     if (mentionedJids.includes(normalizedBotJid)) return true;
     if (mentionedJids.includes(botJid)) return true;
@@ -79,24 +88,22 @@ function detectMention(msg, botJid) {
 
 /**
  * Detect apakah pesan ini reply ke pesan bot.
+ * Support LID format (WhatsApp baru) + phone JID format.
  * @param {object} msg - Raw Baileys message
- * @param {string} botJid - JID bot
+ * @param {string} botJid - JID bot (phone format)
+ * @param {string} botLid - LID bot (linked identity format)
  * @returns {boolean}
  */
 function detectReplyToBot(msg, botJid, botLid) {
   const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
-  if (!contextInfo?.participant) {
-    return false;
-  }
+  if (!contextInfo?.participant) return false;
 
   const quotedParticipant = contextInfo.participant;
-
   if (!botJid) return false;
 
   // Compare dengan phone JID
   const normalizedBot = botJid.split(':')[0].split('@')[0];
   const normalizedQuoted = quotedParticipant.split(':')[0].split('@')[0];
-
   if (normalizedBot === normalizedQuoted) return true;
 
   // Compare dengan LID (WhatsApp format baru di grup)
@@ -105,21 +112,21 @@ function detectReplyToBot(msg, botJid, botLid) {
     if (normalizedBotLid === normalizedQuoted) return true;
   }
 
-  console.log(`🔍 [REPLY-DEBUG] no match: quoted=${quotedParticipant}, jid=${botJid}, lid=${botLid}`);
   return false;
 }
 
 /**
  * Normalize raw Baileys message ke format standard SAVIA.
- *
  * @param {object} msg - Raw Baileys message
  * @param {string} botJid - JID bot
- * @returns {object|null} Normalized message atau null jika skip
+ * @param {string} botLid - LID bot
+ * @returns {object|null}
  */
 function normalizeMessage(msg, botJid, botLid) {
   const text = extractMessageText(msg);
   if (!text) return null;
 
+  const sender = msg.key.participant || msg.key.remoteJid;
   const isGroup = msg.key.remoteJid?.endsWith('@g.us') || false;
   const isMentioned = detectMention(msg, botJid);
   const isReplyToBot = detectReplyToBot(msg, botJid, botLid);
@@ -127,7 +134,8 @@ function normalizeMessage(msg, botJid, botLid) {
   return {
     id: msg.key.id,
     groupId: msg.key.remoteJid,
-    sender: msg.key.participant || msg.key.remoteJid,
+    sender,
+    senderPhone: extractPhoneFromJid(sender) || extractPhoneFromJid(botJid && sender),
     senderName: msg.pushName || 'Unknown',
     text,
     quotedMessage: extractQuotedMessage(msg),

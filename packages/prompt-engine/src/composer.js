@@ -29,7 +29,7 @@ async function composePrompt({
   prisma,
   botName = 'SAVIA',
   groupId,
-  senderJid,
+  senderPhone,
   senderName,
   userMessage,
 }) {
@@ -38,7 +38,7 @@ async function composePrompt({
     Promise.resolve(getBaseSystemPrompt(botName)),
     buildMemorySection(prisma),
     buildContextSection(prisma, groupId),
-    buildSpeakerSection(prisma, senderJid, senderName),
+    buildSpeakerSection(prisma, senderPhone, senderName),
   ]);
 
   // Gabungkan jadi 1 system prompt

@@ -29,6 +29,9 @@ FROM node:20-slim AS runtime
 
 WORKDIR /app
 
+# OpenSSL untuk Prisma runtime
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages ./packages
 COPY --from=builder /app/apps/api-core ./apps/api-core

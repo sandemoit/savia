@@ -1,16 +1,10 @@
 /**
  * @family-ai/api-core — Message Worker
- * BullMQ consumer: ambil dari incoming-messages queue → process → reply.
+ * BullMQ consumer: process incoming-messages queue.
  *
- * Flow:
- * 1. Consume job dari incoming-messages
- * 2. Analyze trigger (mention / reply)
- * 3. Check rate limit
- * 4. Log pesan masuk ke DB
- * 5. Generate AI response
- * 6. Filter response
- * 7. Log AI response ke DB
- * 8. Push ke outgoing-messages queue
+ * Job types:
+ * - 'process': triggered messages → AI reply
+ * - 'context': non-triggered messages → DB log only (untuk context memory)
  */
 const { createWorker, createQueue } = require('@family-ai/queue');
 const { QUEUES } = require('@family-ai/shared-types');
@@ -31,6 +25,17 @@ function startMessageWorker() {
     async (job) => {
       const message = job.data;
 
+      // ========================================
+      // Context-only job: log ke DB, no AI reply
+      // ========================================
+      if (job.name === 'context') {
+        await logIncomingMessage(prisma, message);
+        return;
+      }
+
+      // ========================================
+      // Process job: triggered message → AI reply
+      // ========================================
       console.log(
         `\n📨 Processing: ${message.senderName}: ${message.text.substring(0, 60)}...`
       );
@@ -55,7 +60,7 @@ function startMessageWorker() {
       // 4. Generate AI response
       const aiResult = await generateResponse(prisma, {
         groupId: message.groupId,
-        senderJid: message.sender,
+        senderPhone: message.senderPhone,
         senderName: message.senderName,
         userMessage: trigger.cleanText,
       });
@@ -67,7 +72,7 @@ function startMessageWorker() {
         return;
       }
 
-      // 6. Log AI response
+      // 6. Log AI response ke ai_logs
       await logAiResponse(
         prisma,
         aiResult.systemPrompt,
@@ -76,20 +81,30 @@ function startMessageWorker() {
         aiResult.latencyMs
       );
 
-      // 7. Record rate limit
+      // 7. Log SAVIA response ke messages table (untuk context memory)
+      await logIncomingMessage(prisma, {
+        groupId: message.groupId,
+        senderName: 'SAVIA',
+        sender: 'bot',
+        text: filtered,
+        isMentioned: false,
+        isReplyToBot: false,
+      });
+
+      // 8. Record rate limit
       recordResponse(message.groupId);
 
-      // 8. Push ke outgoing queue
+      // 9. Push ke outgoing queue
       await outgoingQueue.add('send', {
         jid: message.groupId,
         text: filtered,
-        quotedMsgId: message.id, // Reply ke pesan user
+        quotedMsgId: message.id,
       });
 
       console.log(`📤 Response queued for ${message.groupId}`);
     },
     {
-      concurrency: 1, // Process satu per satu supaya rate limit efektif
+      concurrency: 1,
     }
   );
 

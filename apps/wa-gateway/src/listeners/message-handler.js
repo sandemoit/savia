@@ -10,26 +10,21 @@ const incomingQueue = createQueue(QUEUES.INCOMING_MESSAGES);
 
 /**
  * Handle pesan masuk dari Baileys.
- * Normalize dan push ke incoming-messages queue jika triggered.
+ * - Triggered (mention/reply) → push ke incoming-messages queue → AI reply
+ * - Non-triggered (chat biasa) → push ke context-messages queue → DB log only
  *
  * @param {object} msg - Raw Baileys message
  * @param {string} botJid - JID bot
+ * @param {string} botLid - LID bot
  */
 async function handleIncomingMessage(msg, botJid, botLid) {
   const normalized = normalizeMessage(msg, botJid, botLid);
   if (!normalized) return;
 
-  // Debug log — hapus setelah stable
-  console.log(`🔍 [DEBUG] botJid: ${botJid}, botLid: ${botLid}`);
-  console.log(`🔍 [DEBUG] isMentioned: ${normalized.isMentioned}, isReplyToBot: ${normalized.isReplyToBot}`);
-
-  // ========================================
-  // Trigger check: mention atau reply ke bot
-  // ========================================
   const shouldProcess = normalized.isMentioned || normalized.isReplyToBot;
 
   if (shouldProcess) {
-    // Push ke queue untuk diproses oleh api-core
+    // Push ke queue → api-core process + AI reply
     await incomingQueue.add('process', normalized, {
       removeOnComplete: 100,
       removeOnFail: 50,
@@ -40,8 +35,11 @@ async function handleIncomingMessage(msg, botJid, botLid) {
       normalized.isMentioned ? '(mention)' : '(reply)'
     );
   } else if (normalized.isGroup) {
-    // Log semua pesan grup untuk debug
-    console.log(`💬 [SKIP] ${normalized.senderName}: ${normalized.text.substring(0, 40)}... (no trigger)`);
+    // Log pesan grup non-triggered → simpan ke DB untuk context
+    await incomingQueue.add('context', normalized, {
+      removeOnComplete: 50,
+      removeOnFail: 20,
+    });
   }
 }
 

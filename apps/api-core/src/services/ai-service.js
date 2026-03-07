@@ -17,13 +17,13 @@ const config = require('../config');
  * @param {string} params.userMessage - Pesan yang sudah di-clean
  * @returns {Promise<{text: string, latencyMs: number, systemPrompt: string}>}
  */
-async function generateResponse(prisma, { groupId, senderJid, senderName, userMessage }) {
+async function generateResponse(prisma, { groupId, senderPhone, senderName, userMessage }) {
   // 1. Compose prompt (system prompt + memory + context + speaker)
   const { systemPrompt, userMessage: finalMessage } = await composePrompt({
     prisma,
     botName: config.BOT_NAME,
     groupId,
-    senderJid,
+    senderPhone,
     senderName,
     userMessage,
   });

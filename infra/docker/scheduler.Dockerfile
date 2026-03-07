@@ -1,5 +1,5 @@
 # ==========================================
-# SAVIA Scheduler — Dockerfile
+# SAVIA Scheduler — Dockerfile (Prisma 7)
 # ==========================================
 FROM node:20-alpine AS base
 
@@ -8,7 +8,7 @@ WORKDIR /app
 # Copy root workspace config
 COPY package.json package-lock.json ./
 
-# Copy packages yang dibutuhkan
+# Copy packages
 COPY packages/shared-types/package.json ./packages/shared-types/
 COPY packages/queue/package.json ./packages/queue/
 COPY packages/database/package.json ./packages/database/
@@ -30,7 +30,7 @@ COPY packages/database/ ./packages/database/
 COPY apps/scheduler/ ./apps/scheduler/
 
 # Generate Prisma client
-RUN npx prisma generate --schema=packages/database/prisma/schema.prisma
+RUN cd packages/database && DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
 
 WORKDIR /app/apps/scheduler
 

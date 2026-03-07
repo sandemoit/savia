@@ -1,10 +1,5 @@
 # ==========================================
-# SAVIA API Core — Dockerfile
-# ==========================================
-# Include: semua packages + Prisma generate + seed.js
-# Bisa jalankan:
-#   docker exec -it savia-api-core npx prisma migrate deploy --schema=/app/packages/database/prisma/schema.prisma
-#   docker exec -it savia-api-core node /app/packages/database/prisma/seed.js
+# SAVIA API Core — Dockerfile (Prisma 7)
 # ==========================================
 FROM node:20-alpine AS base
 
@@ -13,7 +8,7 @@ WORKDIR /app
 # Copy root workspace config
 COPY package.json package-lock.json ./
 
-# Copy packages yang dibutuhkan
+# Copy packages
 COPY packages/shared-types/package.json ./packages/shared-types/
 COPY packages/queue/package.json ./packages/queue/
 COPY packages/database/package.json ./packages/database/
@@ -32,7 +27,7 @@ RUN npm ci --workspace=apps/api-core \
     --workspace=packages/ai-provider \
     --include-workspace-root
 
-# Copy source code (termasuk seed.js dan prisma schema)
+# Copy source code
 COPY packages/shared-types/ ./packages/shared-types/
 COPY packages/queue/ ./packages/queue/
 COPY packages/database/ ./packages/database/
@@ -41,7 +36,9 @@ COPY packages/ai-provider/ ./packages/ai-provider/
 COPY apps/api-core/ ./apps/api-core/
 
 # Generate Prisma client
-RUN npx prisma generate --schema=packages/database/prisma/schema.prisma
+# Prisma 7: jalankan dari folder yang ada prisma.config.ts
+# Dummy DATABASE_URL hanya untuk generate, runtime pakai env container
+RUN cd packages/database && DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
 
 WORKDIR /app/apps/api-core
 

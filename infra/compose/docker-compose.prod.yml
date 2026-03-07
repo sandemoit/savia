@@ -138,8 +138,8 @@ services:
         condition: service_healthy
     environment:
       - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
-    working_dir: /app
-    command: npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+    working_dir: /app/packages/database
+    command: npx prisma migrate deploy
     restart: "no"
     networks:
       - savia-net
@@ -156,8 +156,8 @@ services:
         condition: service_healthy
     environment:
       - DATABASE_URL=postgresql://${DB_USER:-family}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-family_ai}?schema=public
-    working_dir: /app
-    command: node packages/database/prisma/seed.js
+    working_dir: /app/packages/database
+    command: node prisma/seed.js
     restart: "no"
     networks:
       - savia-net

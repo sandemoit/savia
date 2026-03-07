@@ -7,7 +7,7 @@
  *       WA ← Sender Worker ← Redis Queue ← (api-core responds)
  */
 const config = require('./config');
-const { connectToWhatsApp } = require('./connection/socket');
+const { connectToWhatsApp, getSocket } = require('./connection/socket');
 const { handleIncomingMessage } = require('./listeners/message-handler');
 const { startSenderWorker } = require('./sender/send-queue');
 
@@ -24,8 +24,11 @@ async function main() {
   startSenderWorker();
 
   // Connect ke WhatsApp
-  const sock = await connectToWhatsApp(async (msg) => {
-    await handleIncomingMessage(msg, sock.user?.id);
+  // Pakai getSocket() supaya selalu dapat socket terbaru (setelah reconnect)
+  await connectToWhatsApp(async (msg) => {
+    const currentSock = getSocket();
+    const botJid = currentSock?.user?.id;
+    await handleIncomingMessage(msg, botJid);
   });
 
   // ========================================

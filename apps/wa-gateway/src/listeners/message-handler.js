@@ -19,6 +19,10 @@ async function handleIncomingMessage(msg, botJid) {
   const normalized = normalizeMessage(msg, botJid);
   if (!normalized) return;
 
+  // Debug log — hapus setelah stable
+  console.log(`🔍 [DEBUG] botJid: ${botJid}`);
+  console.log(`🔍 [DEBUG] isMentioned: ${normalized.isMentioned}, isReplyToBot: ${normalized.isReplyToBot}`);
+
   // ========================================
   // Trigger check: mention atau reply ke bot
   // ========================================
@@ -36,9 +40,8 @@ async function handleIncomingMessage(msg, botJid) {
       normalized.isMentioned ? '(mention)' : '(reply)'
     );
   } else if (normalized.isGroup) {
-    // Log non-triggered group messages (untuk context tracking nanti)
-    // TODO Sprint 5: simpan ke DB messages untuk context engine
-    // console.log(`💬 [CHAT] ${normalized.senderName}: ${normalized.text.substring(0, 40)}`);
+    // Log semua pesan grup untuk debug
+    console.log(`💬 [SKIP] ${normalized.senderName}: ${normalized.text.substring(0, 40)}... (no trigger)`);
   }
 }
 

@@ -11,8 +11,7 @@
     "reset": "prisma migrate reset --schema=./prisma/schema.prisma"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.2",
-    "prisma": "^6.19.2"
+    "@prisma/client": "^6.19.2"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

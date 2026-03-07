@@ -7,6 +7,9 @@
     "apps/*",
     "packages/*"
   ],
+  "devDependencies": {
+    "prisma": "^6.19.2"
+  },
   "scripts": {
     "dev:wa": "npm run dev --workspace=apps/wa-gateway",
     "dev:api": "npm run dev --workspace=apps/api-core",

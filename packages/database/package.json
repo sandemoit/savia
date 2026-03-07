@@ -11,9 +11,7 @@
     "reset": "prisma migrate reset"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.2"
-  },
-  "devDependencies": {
+    "@prisma/client": "^6.19.2",
     "prisma": "^6.19.2"
   },
   "prisma": {

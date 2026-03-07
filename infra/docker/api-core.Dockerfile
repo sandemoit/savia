@@ -1,8 +1,10 @@
+# ==========================================
+# SAVIA API Core — Production Dockerfile
+# ==========================================
+
 FROM node:20-slim AS builder
 
 WORKDIR /app
-
-RUN apt-get update -y && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
 COPY packages/shared-types/package.json ./packages/shared-types/
@@ -21,7 +23,7 @@ COPY apps/api-core/ ./apps/api-core/
 
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
 
-RUN npx prisma generate --schema=packages/database/prisma/schema.prisma
+RUN cd packages/database && npx prisma generate --schema=./prisma/schema.prisma
 
 FROM node:20-slim AS runtime
 

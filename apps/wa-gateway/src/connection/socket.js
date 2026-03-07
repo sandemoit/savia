@@ -9,6 +9,7 @@ const {
   default: makeWASocket,
   DisconnectReason,
   makeCacheableSignalKeyStore,
+  fetchLatestBaileysVersion,
 } = require('@whiskeysockets/baileys');
 const qrcode = require('qrcode-terminal');
 const pino = require('pino');
@@ -23,13 +24,25 @@ const MAX_RECONNECT_ATTEMPTS = 10;
 /**
  * Connect ke WhatsApp via Baileys.
  * QR code akan muncul di terminal — scan pakai HP.
- * Auto-reconnect jika terputus (max 10x, biar tidak loop selamanya).
+ * Auto-reconnect jika terputus (max 10x).
  *
- * @param {Function} onMessage - Callback saat ada pesan masuk: async (msg) => {}
+ * @param {Function} onMessage - Callback saat ada pesan masuk
  * @returns {Promise<WASocket>}
  */
 async function connectToWhatsApp(onMessage) {
   const { state, saveCreds } = await getAuthState();
+
+  // Fetch versi WA Web terbaru agar tidak kena error 405
+  let version;
+  try {
+    const result = await fetchLatestBaileysVersion();
+    version = result.version;
+    console.log(`📡 WA Web version: ${version.join('.')}`);
+  } catch (err) {
+    // Fallback ke versi yang diketahui stabil
+    version = [2, 3000, 1017531287];
+    console.log(`⚠️ Gagal fetch WA version, pakai fallback: ${version.join('.')}`);
+  }
 
   sock = makeWASocket({
     auth: {
@@ -37,7 +50,9 @@ async function connectToWhatsApp(onMessage) {
       keys: makeCacheableSignalKeyStore(state.keys, logger),
     },
     logger,
-    browser: [config.BOT_NAME, 'Chrome', '22.0'],
+    browser: ['Ubuntu', 'Chrome', '120.0.0'],
+    connectTimeoutMs: 60000,
+    keepAliveIntervalMs: 30000,
     generateHighQualityLinkPreview: false,
   });
 
@@ -64,9 +79,11 @@ async function connectToWhatsApp(onMessage) {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
+      console.log(`⚠️ Koneksi terputus. Status code: ${statusCode}`);
+
       if (shouldReconnect && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
         reconnectAttempts++;
-        const delay = Math.min(3000 * reconnectAttempts, 30000); // Backoff: 3s, 6s, 9s... max 30s
+        const delay = Math.min(3000 * reconnectAttempts, 30000);
         console.log(
           `🔄 Reconnect ke-${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} dalam ${delay / 1000} detik...`
         );
@@ -79,7 +96,7 @@ async function connectToWhatsApp(onMessage) {
     }
 
     if (connection === 'open') {
-      reconnectAttempts = 0; // Reset counter
+      reconnectAttempts = 0;
       console.log(`\n✅ ${config.BOT_NAME} berhasil terhubung ke WhatsApp!`);
       console.log(`📞 Bot JID: ${sock.user?.id}`);
       console.log(`👤 Nama Bot: ${sock.user?.name || config.BOT_NAME}\n`);
@@ -93,10 +110,7 @@ async function connectToWhatsApp(onMessage) {
     if (type !== 'notify') return;
 
     for (const msg of messages) {
-      // Skip pesan dari bot sendiri dan pesan kosong
       if (!msg.message || msg.key.fromMe) continue;
-
-      // Skip status broadcasts
       if (msg.key.remoteJid === 'status@broadcast') continue;
 
       try {

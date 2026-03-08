@@ -12,9 +12,14 @@ function readAdminToken() {
 export async function apiRequest(path, options = {}) {
   const { body, headers = {}, ...rest } = options;
   const token = readAdminToken();
+  const baseUrl = API_BASE_URL.replace(/\/+$/, '');
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const fixedPath =
+    baseUrl.endsWith('/api') && normalizedPath.startsWith('/api/')
+      ? normalizedPath.slice(4)
+      : normalizedPath;
 
-  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+  const response = await fetch(`${baseUrl}${fixedPath}`, {
     ...rest,
     headers: {
       'Content-Type': 'application/json',
